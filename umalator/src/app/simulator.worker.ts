@@ -1,7 +1,7 @@
 import type { CourseData } from "@sim/CourseData";
 import type { RaceParameters } from "@sim/RaceParameters";
 
-import { HorseState, SkillSet } from "@components/HorseDefTypes";
+import { applySkillChange, type SkillChange, HorseState, SkillSet } from "@components/HorseDefTypes";
 import { runComparison } from "./compare";
 
 function mergeResults(results1, results2) {
@@ -25,6 +25,7 @@ function mergeResults(results1, results2) {
       : combinedResults[mid];
   return {
     id: results1.id,
+    change: results1.change,
     results: combinedResults,
     min: Math.min(results1.min, results2.min),
     max: Math.max(results1.max, results2.max),
@@ -52,13 +53,14 @@ function mergeResults(results1, results2) {
 
 function run1Skill(
   nsamples: number,
-  id: string,
+  change: SkillChange,
   course: CourseData,
   racedef: RaceParameters,
   uma,
   options
 ) {
-  const withSkill = uma.set("skills", uma.skills.add(id));
+  const { id } = change;
+  const withSkill = uma.set("skills", applySkillChange(uma.skills, change));
   const {
     results,
     runData,
@@ -80,6 +82,7 @@ function run1Skill(
   const mean = results.reduce((a, b) => a + b, 0) / results.length;
   return {
     id,
+    change,
     results,
     runData,
     sampleRuns,
@@ -133,8 +136,9 @@ function runChartStage({
     return results;
   }
 
-  skills.forEach((id, index) => {
-    const row = run1Skill(nsamples, id, course, racedef, uma, options);
+  skills.forEach((change, index) => {
+    const { id } = change;
+    const row = run1Skill(nsamples, change, course, racedef, uma, options);
     if (results.has(id)) {
       results.set(id, mergeResults(results.get(id), row));
     } else {
@@ -175,7 +179,7 @@ function runChart({ runId, skills, course, racedef, uma, options }) {
     endPercent: 12,
   });
 
-  skills = skills.filter((id) => results.get(id).max > 0.1);
+  skills = skills.filter(({ id }) => results.get(id).max > 0.1);
   results = runChartStage({
     runId,
     stage: "稳定估算",
@@ -191,7 +195,7 @@ function runChart({ runId, skills, course, racedef, uma, options }) {
   });
 
   skills = skills.filter(
-    (id) => Math.abs(results.get(id).max - results.get(id).min) > 0.1
+    ({ id }) => Math.abs(results.get(id).max - results.get(id).min) > 0.1
   );
   results = runChartStage({
     runId,
@@ -251,12 +255,17 @@ function runCompare({ runId, nsamples, course, racedef, uma1, uma2, options }) {
 
 self.addEventListener("message", function (e) {
   const { msg, data } = e.data;
-  switch (msg) {
-    case "chart":
-      runChart(data);
-      break;
-    case "compare":
-      runCompare(data);
-      break;
+  try {
+    switch (msg) {
+      case "chart":
+        runChart(data);
+        break;
+      case "compare":
+        runCompare(data);
+        break;
+    }
+  } catch (error) {
+    console.error(error);
+    postMessage({ type: "error", runId: data.runId, message: error instanceof Error ? error.message : String(error) });
   }
 });

@@ -220,5 +220,19 @@ export function getParser<ConditionT = Condition, OperatorT = Operator>(
 		return left;
 	}
 
-	return { tokenize, parse, parseAny };
+	const supportedExpressions = new Map<string, boolean>();
+	function supportsExpression(expression: string) {
+		const cached = supportedExpressions.get(expression);
+		if (cached !== undefined) return cached;
+		for (const token of tokenize(expression)) {
+			if (token instanceof Identifier && conditions[token.value] === undefined) {
+				supportedExpressions.set(expression, false);
+				return false;
+			}
+		}
+		supportedExpressions.set(expression, true);
+		return true;
+	}
+
+	return { tokenize, parse, parseAny, supportsExpression };
 }

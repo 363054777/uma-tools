@@ -20,8 +20,47 @@ function skillComparator(a, b) {
   return +(y < x) - +(x < y) || +(b < a) - +(a < b);
 }
 
-export function SkillSet(iterable): SortedSet<keyof typeof skills> {
-  return SortedSet(iterable, skillComparator);
+function exclusiveGroup(id: string) {
+  const meta = skillmeta(id);
+  // Debuffs may be equipped by several opponents.
+  return meta && !meta.iconId.startsWith("3") ? meta.groupId : undefined;
+}
+
+export type SkillChange = {
+  id: string;
+  from: string | null;
+  kind: "learn" | "upgrade" | "remove";
+};
+
+export function planSkillChange(skills: SortedSet<string>, id: string): SkillChange | null {
+  const target = skillmeta(id);
+  if (!target) return null;
+  if (target.groupRate < 0) {
+    return skills.has(id) ? { id, from: id, kind: "remove" } : null;
+  }
+  // SkillSet orders stronger tiers first. A repeated opponent debuff may
+  // have several copies; an upgrade replaces a single copy.
+  const from = skills.find(existing => skillmeta(existing)?.groupId === target.groupId);
+  if (!from) return { id, from: null, kind: "learn" };
+  if (target.groupRate <= skillmeta(from).groupRate) return null;
+  return { id, from, kind: "upgrade" };
+}
+
+export function applySkillChange(skills: SortedSet<string>, change: SkillChange) {
+  const remaining = change.from ? skills.delete(change.from) : skills;
+  return change.kind === "remove" ? remaining : remaining.add(change.id);
+}
+
+export function SkillSet(iterable: Iterable<string>): SortedSet<string> {
+  // For older configurations with two tiers, the higher tier sorts first.
+  const seen = new Set<number>();
+  return SortedSet<string>(iterable, skillComparator).filter(id => {
+    const group = exclusiveGroup(id);
+    if (group === undefined) return true;
+    if (seen.has(group)) return false;
+    seen.add(group);
+    return true;
+  });
 }
 
 export class HorseState extends Record({

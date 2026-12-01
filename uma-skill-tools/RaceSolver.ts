@@ -141,6 +141,7 @@ export class CompensatedAccumulator {
 export interface RaceState {
   readonly accumulatetime: Readonly<Timer>;
   readonly activateCount: readonly number[];
+  readonly activateCountLaterHalf: number;
   readonly activateCountHeal: number;
   readonly activateCountLastFrame: number;
   readonly currentSpeed: number;
@@ -196,6 +197,7 @@ export const enum SkillRarity {
 }
 
 export interface SkillEffect {
+  requiresRecoveredTarget?: boolean;
   type: SkillType;
   baseDuration: number;
   modifier: number;
@@ -261,6 +263,7 @@ export class RaceSolver {
   isDownhillMode: boolean;
   downhillTimer: Timer;
   activateCount: number[];
+  activateCountLaterHalf = 0;
   activateCountHeal: number;
   activateCountLastFrame: number;
   onSkillActivate: (
@@ -793,6 +796,8 @@ export class RaceSolver {
     s.effects
       .sort((a, b) => +(a.type == 42) - +(b.type == 42))
       .forEach((ef) => {
+        // Forced gold activation can bypass the trigger condition, but still needs a valid recipient.
+        if (ef.requiresRecoveredTarget && this.activateCountHeal === 0) return;
         const scaledDuration =
           ef.baseDuration *
           (this.course.distance / 1000) *
@@ -865,7 +870,7 @@ export class RaceSolver {
             });
             break;
           case SkillType.Recovery:
-            if (s.perspective == Perspective.Self) ++this.activateCountHeal;
+            if (s.perspective == Perspective.Self && ef.modifier > 0) ++this.activateCountHeal;
             this.hp.recover(ef.modifier);
             if (this.phase >= 2 && !this.isLastSpurt) {
               this.lastSpurtTransition = -1; // reset
@@ -880,7 +885,12 @@ export class RaceSolver {
             break;
         }
       });
-    if (s.perspective == Perspective.Self) ++this.activateCount[this.phase];
+    if (s.perspective == Perspective.Self) {
+      ++this.activateCount[this.phase];
+      if (this.pos >= this.course.distance / 2 && s.skillId !== "asitame" && s.skillId !== "staminasyoubu") {
+        ++this.activateCountLaterHalf;
+      }
+    }
     this.usedSkills.add(s.skillId);
     this.onSkillActivate(this, s.skillId, s.perspective);
   }
@@ -890,7 +900,8 @@ export class RaceSolver {
       if (
         (skill.rarity == SkillRarity.Gold ||
           skill.rarity == SkillRarity.Evolution) &&
-        skill.effects.every((ef) => ef.type > SkillType.WisdomUp)
+        skill.effects.every((ef) => ef.type > SkillType.WisdomUp) &&
+        skill.effects.some((ef) => !ef.requiresRecoveredTarget || this.activateCountHeal > 0)
       )
         acc.push(i);
       return acc;

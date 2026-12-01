@@ -9,6 +9,7 @@ import {
 import { IntlProvider } from "preact-i18n";
 import { Record } from "immutable";
 
+import { hasUnsupportedSkillEffect } from "@sim/RaceSolverBuilder";
 import { CourseHelpers } from "@sim/CourseData";
 import {
   RaceParameters,
@@ -26,11 +27,11 @@ import {
 } from "@components/SkillList";
 import { TrackSelect } from "@components/RaceTrack";
 import { RaceOverview } from "@components/RaceOverview";
-import { HorseState, SkillSet } from "@components/HorseDefTypes";
+import { applySkillChange, planSkillChange, HorseState, SkillSet } from "@components/HorseDefTypes";
 import { HorseDef, horseDefTabs } from "@components/HorseDef";
 import { TRACKNAMES_cn } from "@shared/trackNames";
 
-import { getActivateableSkills, getNullRow, BasinnChart } from "./BasinnChart";
+import { getActivateableSkills, skillChangeLabel, BasinnChart } from "./BasinnChart";
 import { ForecastDashboard, IntelDashboard } from "./IntelDashboard";
 import { SuccessionPlanner } from "./SuccessionPlanner";
 
@@ -753,6 +754,7 @@ function App() {
   }, []);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [status, setStatus] = useState("");
+  const [simulationError, setSimulationError] = useState("");
   const [progress, setProgress] = useState(0);
   const [isSimulating, setIsSimulating] = useState(false);
   const workerProgress = useRef({ percents: [0, 0], totals: [1, 1] });
@@ -1020,6 +1022,23 @@ function App() {
 
   const [uma1, setUma1] = useState(() => initialConfig.uma1);
   const [uma2, setUma2] = useState(() => initialConfig.uma2);
+  const chartBaseline = useRef(uma1.skills);
+  useEffect(() => {
+    if (chartBaseline.current.equals(uma1.skills)) return;
+    chartBaseline.current = uma1.skills;
+    activeRunId.current++;
+    pendingChartResults.current.clear();
+    updateTableData("reset");
+    setSkillDetailOpen(false);
+    setIsSimulating(false);
+    setStatus("");
+    setProgress(0);
+  }, [uma1.skills]);
+  const unsupportedNames = useMemo(() => {
+    const selected = mode === Mode.Compare ? uma1.skills.union(uma2.skills) : uma1.skills;
+    return selected.toArray().map(id => String(id).split("-")[0])
+      .filter(hasUnsupportedSkillEffect).map(id => skillnames[id]?.[0] || id);
+  }, [mode, uma1.skills, uma2.skills]);
 
   function setCustomCourseId(nextCourseId: number) {
     setSelectedCompetitionKey("");
@@ -1131,6 +1150,14 @@ function App() {
       const { type, results, runId, stage, percent } = e.data;
       if (runId != null && runId !== activeRunId.current) return;
       switch (type) {
+        case "error":
+          activeRunId.current++;
+          pendingChartResults.current.clear();
+          setIsSimulating(false);
+          setStatus("");
+          setProgress(0);
+          setSimulationError(e.data.message);
+          break;
         case "compare":
           setResults(results);
           break;
@@ -1253,6 +1280,7 @@ function App() {
     workerProgress.current = { percents: [0, 0], totals: [1, 1] };
     progressUiRef.current = { percent: 0, lastUpdate: 0 };
     setProgress(0);
+    setSimulationError("");
     setStatus(label);
     setIsSimulating(true);
   }
@@ -1292,16 +1320,15 @@ function App() {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const params = racedefToParams(racedef, uma1.strategy);
-    const skills = getActivateableSkills(
-      baseSkillsToTest.filter(
-        (s) =>
-          !uma1.skills.has(s) &&
-          (s[0] !== "9" || !uma1.skills.has("1" + s.slice(1))),
-      ),
-      uma1,
-      course,
-      params,
-    );
+    const candidates = baseSkillsToTest.flatMap(id => {
+      if (id.startsWith("9") && uma1.skills.has("1" + id.slice(1))) return [];
+      const change = planSkillChange(uma1.skills, id);
+      return change ? [change] : [];
+    });
+    const newSkills = candidates.filter(change => change.kind === "learn");
+    const active = new Set(getActivateableSkills(newSkills.map(change => change.id), uma1, course, params));
+    // Removing an old effect can matter even when the new skill does not trigger.
+    const skills = candidates.filter(change => change.kind !== "learn" || active.has(change.id));
     if (runId !== activeRunId.current) return;
 
     const uma = uma1.toJS();
@@ -1310,8 +1337,8 @@ function App() {
       Math.max(1, Math.min(skills.length, navigator.hardwareConcurrency || 2)),
     );
     const skillChunks = Array.from({ length: workerCount }, () => []);
-    skills.forEach((skillId, index) => {
-      skillChunks[index % workerCount].push(skillId);
+    skills.forEach((change, index) => {
+      skillChunks[index % workerCount].push(change);
     });
     workerProgress.current = {
       percents: skillChunks.map((chunk) => (chunk.length === 0 ? 100 : 0)),
@@ -1349,7 +1376,9 @@ function App() {
 
   function addSkillFromTable(skillId) {
     postEvent("addSkillFromTable", { skillId });
-    setUma1(uma1.set("skills", uma1.skills.add(skillId)));
+    const change = tableData.get(skillId)?.change;
+    if (!change || planSkillChange(uma1.skills, skillId)?.from !== change.from) return;
+    setUma1(uma1.set("skills", applySkillChange(uma1.skills, change)));
   }
 
   function showPopover(skillId) {
@@ -1476,7 +1505,7 @@ function App() {
       : null);
   const selectedChartSkill = selectedChartRow?.id;
   const selectedChartSkillName = selectedChartSkill
-    ? skillnames[selectedChartSkill.split("-")[0]]?.[0] || selectedChartSkill
+    ? skillChangeLabel(selectedChartRow.change)
     : "";
   const selectedChartResults = selectedChartRow?.results ?? [];
   const selectedChartSampleRuns = selectedChartRow?.sampleRuns ?? [];
@@ -1633,7 +1662,6 @@ function App() {
             <div class="chartPanel">
               <BasinnChart
                 data={filteredChartData}
-                hidden={uma1.skills}
                 selectedId={selectedChartSkill}
                 selectedRunType={displaying.replace(/run$/, "") || "mean"}
                 onSelectionChange={selectSkillDetails}
@@ -1941,6 +1969,10 @@ function App() {
                   </div>
                 </div>
 
+                {unsupportedNames.length > 0 && (
+                  <p role="status">以下已选技能含暂不支持的触发条件，相关效果跳过计算：{unsupportedNames.join("、")}</p>
+                )}
+                {simulationError && <p role="alert">模拟中断：{simulationError}</p>}
                 {mode === Mode.Chart && (
                   <div className="chartProgressAndHistogram">
                     <div className="chartProgressSlot">
@@ -2043,7 +2075,7 @@ function App() {
                           closeSkillDetails();
                         }}
                       >
-                        学习该技能
+                        {tableData.get(skillDetailId)?.change?.kind === "remove" ? "消除该技能" : "学习该技能"}
                       </button>
                       <button
                         type="button"

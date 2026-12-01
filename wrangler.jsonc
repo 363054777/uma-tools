@@ -1,0 +1,9 @@
+{
+  "name": "uma-tools-proxy",
+  "main": "scripts/uma-tools-worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "routes": [
+    { "pattern": "umatool.click/uma-tools", "zone_name": "umatool.click" },
+    { "pattern": "umatool.click/uma-tools/*", "zone_name": "umatool.click" }
+  ]
+}

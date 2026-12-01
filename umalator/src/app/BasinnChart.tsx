@@ -1,6 +1,6 @@
 import { h, Fragment } from "preact";
 import { useState, useMemo, useId, useEffect } from "preact/hooks";
-import { Text, Localizer } from "preact-i18n";
+import type { SkillChange } from "@components/HorseDefTypes";
 
 // 移除 @tanstack/table-core 的所有引用
 
@@ -79,12 +79,20 @@ function formatBasinn(value) {
   return value.toFixed(2).replace("-0.00", "0.00") + " L";
 }
 
-function SkillNameCell({ id }) {
+export function skillChangeLabel(change: SkillChange) {
+  const name = (id: string) => skillnames[id.split("-")[0]]?.[0] || id;
+  if (change.kind === "remove") return "消除" + name(change.id);
+  if (change.kind === "upgrade") return name(change.from!) + " → " + name(change.id);
+  return name(change.id);
+}
+
+function SkillNameCell({ row }) {
+  const { id, change } = row;
   return (
     <div className="chartSkillName">
       <img src={`${ICON_BASE}/${skillmeta(id).iconId}.png`} />
       <span>
-        <Text id={`skillnames.${id}`} />
+        {skillChangeLabel(change)}
       </span>
     </div>
   );
@@ -160,8 +168,8 @@ export function BasinnChart(props) {
         // 特殊处理：技能名称排序
         if (key === "id") {
           // 使用 skillnames 映射表进行比较
-          valA = skillnames[valA] || valA;
-          valB = skillnames[valB] || valB;
+          valA = skillChangeLabel(a.change);
+          valB = skillChangeLabel(b.change);
 
           if (valA < valB) return sortConfig.direction === "asc" ? -1 : 1;
           if (valA > valB) return sortConfig.direction === "asc" ? 1 : -1;
@@ -183,7 +191,7 @@ export function BasinnChart(props) {
     {
       key: "id",
       header: () => <span>技能名</span>,
-      cell: (row) => <SkillNameCell id={row.id} />,
+      cell: (row) => <SkillNameCell row={row} />,
       sortable: true,
       defaultDesc: false,
     },
@@ -369,8 +377,7 @@ export function BasinnChart(props) {
         >
           {sortedData.map((row) => {
             const id = row.id;
-            // 处理隐藏行
-            if (props.hidden && props.hidden.has(id)) return null;
+
 
             return (
               <tr

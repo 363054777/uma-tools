@@ -866,6 +866,11 @@ export const Conditions: { [cond: string]: Condition } = Object.freeze({
       ];
     },
   }),
+  activate_count_later_half: immediate({
+    filterGte(regions: RegionList, count: number) {
+      return [regions, (s: RaceState) => s.activateCountLaterHalf >= count] as [RegionList, DynamicCondition];
+    },
+  }),
   activate_count_middle: immediate({
     filterGte(
       regions: RegionList,
@@ -1492,6 +1497,13 @@ export const Conditions: { [cond: string]: Condition } = Object.freeze({
       return regions.rmap((r) => r.intersect(lastStraight));
     },
   }),
+  last_straight_random: random({
+    filterEq(regions: RegionList, one: number, course: CourseData) {
+      assert(one === 1, "must be last_straight_random==1");
+      const last = course.straights[course.straights.length - 1];
+      return last ? regions.rmap(r => r.intersect(last)) : new RegionList();
+    },
+  }),
   is_last_straight_onetime: immediate({
     filterEq(
       regions: RegionList,
@@ -1513,6 +1525,13 @@ export const Conditions: { [cond: string]: Condition } = Object.freeze({
     },
   }),
   is_move_lane: noopErlangRandom(5, 1.0),
+  is_other_character_activate_advantage_skill: immediate({
+    filterEq(regions: RegionList, effectType: number) {
+      // For the two UsedRecovery debuffs the solver state belongs to the affected runner.
+      assert(effectType === 9, "only recovery skills are supported for this condition");
+      return [regions, (target: RaceState) => target.activateCountHeal > 0] as [RegionList, DynamicCondition];
+    },
+  }),
   is_overtake: noopErlangRandom(1, 2.0),
   is_surrounded: noopErlangRandom(3, 2.0),
   is_temptation: immediate({
@@ -1588,6 +1607,7 @@ export const Conditions: { [cond: string]: Condition } = Object.freeze({
   ),
   order_rate_in20_continue: orderInFilter(0.2),
   order_rate_in40_continue: orderInFilter(0.4),
+  order_rate_in50_continue: orderInFilter(0.5),
   order_rate_in80_continue: orderInFilter(0.8),
   order_rate_out20_continue: orderOutFilter(0.2),
   order_rate_out40_continue: orderOutFilter(0.4),

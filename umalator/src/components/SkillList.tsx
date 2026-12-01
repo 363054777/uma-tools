@@ -26,7 +26,7 @@ const ICON_BASE = `${import.meta.env.BASE_URL}icons`;
 
 export const STRINGS_cn = Object.freeze({
   skillfilters: Object.freeze({
-    search: "按技能名或条件搜索",
+    search: "按技能名、编号或条件搜索",
     white: "白",
     gold: "金",
     pink: "进化",
@@ -573,9 +573,9 @@ export function ExpandedSkillDetails(props) {
               )}
               <Text id="skilldetails.conditions" />
               <div class="skillConditions">
-                {FormatParser.parse(
+                {alt.condition ? FormatParser.parse(
                   FormatParser.tokenize(alt.condition)
-                ).format()}
+                ).format() : "—"}
               </div>
               <Text id="skilldetails.effects" />
               <div class="skillEffects">
@@ -645,6 +645,9 @@ const iconIdPrefixes = Object.freeze({
   "3005": ["3005"],
   "3007": ["3007"],
   "4001": ["4001"],
+  "2022": ["2022"],
+  "2023": ["2023"],
+  "101001": ["10100"],
 });
 
 const groups_filters = Object.freeze({
@@ -657,6 +660,9 @@ const groups_filters = Object.freeze({
     "1005",
     "1006",
     "4001",
+    "2022",
+    "2023",
+    "101001",
     "2002",
     "2001",
     "2004",
@@ -683,7 +689,7 @@ const groups_filters = Object.freeze({
 });
 
 function normalize(text: string): string {
-  return text.replace(/[A-Za-z]/g, (c) => c.toUpperCase());
+  return text.normalize("NFKC").toUpperCase();
 }
 
 function textSearch(id: string, searchText: string, searchConditions: boolean) {
@@ -693,31 +699,32 @@ function textSearch(id: string, searchText: string, searchConditions: boolean) {
   if (!skillnames[baseId]) {
     return 0;
   }
-  if (/^\d+$/.test(searchText.trim())) {
-    return skillnames[baseId].some((s) => normalize(s).indexOf(needle) > -1)
-      ? 1
-      : 0;
-  }
-
-  if (skillnames[baseId].some((s) => normalize(s).indexOf(needle) > -1)) {
+  if (baseId === needle || (baseId === "200433" && "出闸困难".includes(needle))) return 1;
+  if (skillnames[baseId].some((s) => normalize(s).includes(needle))) {
     return 1;
-  } else if (searchConditions) {
+  } else if (searchConditions && !/^\d+$/.test(needle)) {
     let op = null;
     try {
       op = C(searchText);
     } catch (_) {
       return 0;
     }
-    return parsedConditions[id].some((alt) => Matcher.treeMatch(op, alt))
-      ? 2
-      : 0;
+    try {
+      return parsedConditions[id].some((alt) => alt && Matcher.treeMatch(op, alt)) ? 2 : 0;
+    } catch {
+      return 0;
+    }
   } else {
     return 0;
   }
 }
 
+const catalogIds = Object.keys(skill_meta);
+
 export function SkillList(props) {
-  const [visible, setVisible] = useState(() => new Set(props.ids));
+  const [catalog, setCatalog] = useState(false);
+  const [detailId, setDetailId] = useState("");
+  const ids = catalog ? catalogIds : props.ids;
   const active = {},
     setActive = {};
   Object.keys(groups_filters).forEach((group) => {
@@ -752,10 +759,14 @@ export function SkillList(props) {
   );
 
   function toggleSelected(e) {
-    const se = e.target.closest("div.skill");
+    const se = e.target.closest("[data-skillid]");
     if (se == null) return;
     e.stopPropagation();
     let id = se.dataset.skillid;
+    if (catalog) {
+      setDetailId(id === detailId ? "" : id);
+      return;
+    }
     const groupId = skillmeta(id).groupId;
     const newSelected = new Set(selectedMap.values());
     // TODO nasty: increment a fake counter for every debuff skill added with the same id
@@ -797,11 +808,9 @@ export function SkillList(props) {
 
     const group = groupEl?.dataset.filterGroup;
     const filter = filterEl?.dataset.filter;
-    let newSearchText = searchText;
 
     if (group == "search") {
-      newSearchText = (target as HTMLInputElement).value;
-      setSearchText(newSearchText);
+      setSearchText((target as HTMLInputElement).value);
     } else if (group == "icontype" && filter) {
       if (groups_filters.icontype.every((f) => active.icontype[f])) {
         groups_filters.icontype.forEach(
@@ -826,20 +835,10 @@ export function SkillList(props) {
         )
       );
     }
-    const filtered = new Set();
-    let allowConditionSearch = true;
-    props.ids.forEach((id) => {
-      // if any names match, don't search conditions
-      const passesTextSearch =
-        newSearchText.length > 0
-          ? textSearch(id, newSearchText, allowConditionSearch)
-          : 3;
-      if (allowConditionSearch && passesTextSearch == 1) {
-        // name matches
-        allowConditionSearch = false;
-      }
-      const pass =
-        passesTextSearch &&
+  }
+
+  const visible = ids.filter((id) => {
+      return (!searchText.trim() || textSearch(id, searchText, true)) &&
         Object.keys(groups_filters).every((group) => {
           const check = groups_filters[group].filter((f) => active[group][f]);
           if (check.length == 0) return true;
@@ -854,16 +853,11 @@ export function SkillList(props) {
           }
           return check.some((f) =>
             filterOps[f].some((op) =>
-              parsedConditions[id].some((alt) => Matcher.treeMatch(op, alt))
+              parsedConditions[id].some((alt) => alt && Matcher.treeMatch(op, alt))
             )
           );
         });
-      if (pass) {
-        filtered.add(id);
-      }
-    });
-    setVisible(filtered);
-  }
+  });
 
   function FilterGroup(props) {
     return (
@@ -897,26 +891,33 @@ export function SkillList(props) {
       ></span>
     );
   }
-  const items = props.ids
+  const items = visible
     .filter((id) => skillmeta(id)?.groupId) // 只保留有 groupId 的
     .map((id) => (
-      <li key={id} class={visible.has(id) ? "" : "hidden"}>
+      <li key={id}>
+        {catalog && detailId === id ? <ExpandedSkillDetails id={id} distanceFactor={props.distanceFactor} /> : (
         <Skill
           id={id}
-          selected={selectedMap.get(skillmeta(id).groupId) === id}
-        />
+          selected={!catalog && selectedMap.get(skillmeta(id).groupId) === id}
+        />)}
       </li>
     ));
 
   return (
     <div class="chooseSkill">
       <IntlProvider definition={STRINGS_cn}>
+        <label class="filterChip">
+          <input type="checkbox" checked={catalog} onChange={e => {
+            setCatalog(e.currentTarget.checked);
+            setDetailId("");
+          }} />
+          查询全部国服技能（只读）
+        </label>
         <div class="filterGroups" onClick={updateFilters}>
           <div data-filter-group="search">
             <Localizer>
               <input
                 type="text"
-                inputmode="none"
                 class="filterSearch"
                 value={searchText}
                 placeholder={<Text id="skillfilters.search" />}
@@ -971,7 +972,7 @@ export function SkillList(props) {
           id="closeSkill"
           class="btnBase rounded"
           title="关闭面板"
-          onClick={(e) => e.currentTarget.closest(".chooseSkill")?.remove()}
+          onClick={props.onClose}
         >
           ✕
         </button>

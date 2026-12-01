@@ -491,6 +491,8 @@ export function HorseDef(props) {
               ids={selectableSkills}
               selected={new Set(state.skills)}
               setSelected={setSkillsAndClose}
+              distanceFactor={props.courseDistance}
+              onClose={() => setSkillPickerOpen(false)}
               isOpen={skillPickerOpen}
             />,
             document.body

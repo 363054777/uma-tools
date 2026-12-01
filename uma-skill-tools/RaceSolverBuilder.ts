@@ -364,10 +364,28 @@ function buildSkillEffects(skill, perspective: Perspective) {
         type: ef.type,
         baseDuration: skill.baseDuration / 10000,
         modifier: ef.modifier / 10000,
+        requiresRecoveredTarget: ef.target === SkillTarget.UsedRecovery,
       });
     }
     return acc;
   }, []);
+}
+
+type SkillParser = {
+  parse: any;
+  tokenize: any;
+  supportsExpression?: (expression: string) => boolean;
+};
+
+function supportsAlternative(parser: SkillParser, skill: {condition: string; precondition: string}) {
+  return !parser.supportsExpression || (
+    !!skill.condition && parser.supportsExpression(skill.condition) &&
+    parser.supportsExpression(skill.precondition)
+  );
+}
+
+export function hasUnsupportedSkillEffect(id: string) {
+  return skills[id]?.alternatives.some(skill => !supportsAlternative(defaultParser, skill));
 }
 
 export function buildSkillData(
@@ -375,7 +393,7 @@ export function buildSkillData(
   raceParams: PartialRaceParameters,
   course: CourseData,
   wholeCourse: RegionList,
-  parser: { parse: any; tokenize: any },
+  parser: SkillParser,
   skillId: string,
   perspective: Perspective,
   ignoreNullEffects: boolean = false,
@@ -384,7 +402,8 @@ export function buildSkillData(
     throw new Error("bad skill ID " + skillId);
   }
   const extra = Object.assign({ skillId }, raceParams);
-  const alternatives = skills[skillId].alternatives;
+  const alternatives = skills[skillId].alternatives.filter(skill => supportsAlternative(parser, skill));
+  if (!alternatives.length) return [];
   const triggers = [];
   for (let i = 0; i < alternatives.length; ++i) {
     const skill = alternatives[i];
@@ -403,7 +422,6 @@ export function buildSkillData(
         full = full.rmap((r) => r.intersect(bounds));
       }
     }
-    console.log("full regions for skill", skillId, skill.condition, full);
     const op = parser.parse(parser.tokenize(skill.condition));
     const [regions, extraCondition] = op.apply(full, course, horse, extra);
     if (regions.length == 0) {
