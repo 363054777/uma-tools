@@ -8,6 +8,11 @@ function skillmeta(id: string) {
   return skill_meta[id.split("-")[0]];
 }
 
+export function isTrainingSkill(id: string): boolean {
+  const meta = skillmeta(id);
+  return !!meta && !meta.unavailableInTraining;
+}
+
 function skillComparator(a, b) {
   const xMeta = skillmeta(a) || {};
   const yMeta = skillmeta(b) || {};
@@ -34,7 +39,7 @@ export type SkillChange = {
 
 export function planSkillChange(skills: SortedSet<string>, id: string): SkillChange | null {
   const target = skillmeta(id);
-  if (!target) return null;
+  if (!isTrainingSkill(id)) return null;
   if (target.groupRate < 0) {
     return skills.has(id) ? { id, from: id, kind: "remove" } : null;
   }
@@ -55,6 +60,7 @@ export function SkillSet(iterable: Iterable<string>): SortedSet<string> {
   // For older configurations with two tiers, the higher tier sorts first.
   const seen = new Set<number>();
   return SortedSet<string>(iterable, skillComparator).filter(id => {
+    if (!isTrainingSkill(id)) return false;
     const group = exclusiveGroup(id);
     if (group === undefined) return true;
     if (seen.has(group)) return false;

@@ -7,6 +7,7 @@ import * as Matcher from "@sim/tools/ConditionMatcher";
 import { SkillRarity } from "@sim/RaceSolver.ts";
 
 import { Tooltip } from "./Tooltip";
+import { isTrainingSkill } from "./HorseDefTypes";
 import "./SkillList.css";
 import skills from "@data/skill_data.json";
 import skillnames from "@data/skillnames.json";
@@ -647,7 +648,6 @@ const iconIdPrefixes = Object.freeze({
   "4001": ["4001"],
   "2022": ["2022"],
   "2023": ["2023"],
-  "101001": ["10100"],
 });
 
 const groups_filters = Object.freeze({
@@ -662,7 +662,6 @@ const groups_filters = Object.freeze({
     "4001",
     "2022",
     "2023",
-    "101001",
     "2002",
     "2001",
     "2004",
@@ -719,7 +718,7 @@ function textSearch(id: string, searchText: string, searchConditions: boolean) {
   }
 }
 
-const catalogIds = Object.keys(skill_meta);
+const catalogIds = Object.keys(skill_meta).filter(isTrainingSkill);
 
 export function SkillList(props) {
   const [catalog, setCatalog] = useState(false);
@@ -911,7 +910,7 @@ export function SkillList(props) {
             setCatalog(e.currentTarget.checked);
             setDetailId("");
           }} />
-          查询全部国服技能（只读）
+          查询国服育成技能（只读）
         </label>
         <div class="filterGroups" onClick={updateFilters}>
           <div data-filter-group="search">

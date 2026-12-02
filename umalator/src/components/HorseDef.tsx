@@ -11,7 +11,7 @@ import {
 
 import { HorseParameters } from "@sim/HorseTypes";
 
-import { SkillSet, HorseState } from "./HorseDefTypes";
+import { isTrainingSkill, SkillSet, HorseState } from "./HorseDefTypes";
 
 import "./HorseDef.css";
 
@@ -284,7 +284,7 @@ export function AptitudeOptionSelect(props) {
 }
 
 const nonUniqueSkills = Object.keys(skills).filter(
-  (id) => skilldata(id).rarity < 3 || skilldata(id).rarity > 5
+  (id) => isTrainingSkill(id) && (skilldata(id).rarity < 3 || skilldata(id).rarity > 5)
 );
 
 function assertIsSkill(sid: string): asserts sid is keyof typeof skills {

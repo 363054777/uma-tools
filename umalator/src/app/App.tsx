@@ -27,7 +27,7 @@ import {
 } from "@components/SkillList";
 import { TrackSelect } from "@components/RaceTrack";
 import { RaceOverview } from "@components/RaceOverview";
-import { applySkillChange, planSkillChange, HorseState, SkillSet } from "@components/HorseDefTypes";
+import { applySkillChange, isTrainingSkill, planSkillChange, HorseState, SkillSet } from "@components/HorseDefTypes";
 import { HorseDef, horseDefTabs } from "@components/HorseDef";
 import { TRACKNAMES_cn } from "@shared/trackNames";
 
@@ -591,18 +591,9 @@ function matchingCompetitionKey(courseId: number, racedef: RaceParams) {
   );
 }
 
-const EXCLUDED_CHART_SKILL_ICON_IDS = new Set([
-  // 特殊活动技能：内道英雄、冲刺英雄
-  "1010051",
-]);
-
-const baseSkillsToTest = Object.keys(skilldata).filter((id) => {
-  const meta = skillmeta(id);
-  return (
-    skilldata[id].rarity < 3 &&
-    !EXCLUDED_CHART_SKILL_ICON_IDS.has(meta?.iconId)
-  );
-});
+const baseSkillsToTest = Object.keys(skilldata).filter(
+  id => isTrainingSkill(id) && skilldata[id].rarity < 3
+);
 
 const enum Mode {
   Compare,
@@ -655,17 +646,7 @@ function AppNav({
     <header class="appNav">
       <div>
         <strong>《闪耀优俊少女》工具集</strong>
-        <a
-          class="appRepositoryLink"
-          href="https://github.com/mikumifa/uma-tools"
-        >
-          国服原项目
-        </a>
-        {import.meta.env.VITE_SOURCE_URL && (
-          <a class="appRepositoryLink" href={import.meta.env.VITE_SOURCE_URL}>
-            本版本源码
-          </a>
-        )}
+        <span>如遇问题与bug可加QQ群：1129857468</span>
       </div>
       <nav aria-label="功能切换">
         <button

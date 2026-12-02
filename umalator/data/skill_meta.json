@@ -4,42 +4,48 @@
     "groupId": 100001,
     "groupRate": 1,
     "iconId": "1010011",
-    "order": 100011
+    "order": 100011,
+    "unavailableInTraining": true
   },
   "1000012": {
     "baseCost": 0,
     "groupId": 100001,
     "groupRate": 1,
     "iconId": "1010011",
-    "order": 100011
+    "order": 100011,
+    "unavailableInTraining": true
   },
   "1000013": {
     "baseCost": 0,
     "groupId": 100001,
     "groupRate": 1,
     "iconId": "1010011",
-    "order": 100011
+    "order": 100011,
+    "unavailableInTraining": true
   },
   "1000014": {
     "baseCost": 0,
     "groupId": 100001,
     "groupRate": 1,
     "iconId": "1010011",
-    "order": 100011
+    "order": 100011,
+    "unavailableInTraining": true
   },
   "1000015": {
     "baseCost": 0,
     "groupId": 100001,
     "groupRate": 1,
     "iconId": "1010011",
-    "order": 100011
+    "order": 100011,
+    "unavailableInTraining": true
   },
   "1000016": {
     "baseCost": 0,
     "groupId": 100001,
     "groupRate": 1,
     "iconId": "1010011",
-    "order": 100011
+    "order": 100011,
+    "unavailableInTraining": true
   },
   "100011": {
     "baseCost": 0,
@@ -3119,7 +3125,8 @@
     "groupId": 110001,
     "groupRate": 1,
     "iconId": "20064",
-    "order": 20
+    "order": 20,
+    "unavailableInTraining": true
   },
   "110001111": {
     "baseCost": 0,
@@ -3623,35 +3630,40 @@
     "groupId": 120001,
     "groupRate": 1,
     "iconId": "10051",
-    "order": 120012
+    "order": 120012,
+    "unavailableInTraining": true
   },
   "1200021": {
     "baseCost": 0,
     "groupId": 120002,
     "groupRate": 1,
     "iconId": "10021",
-    "order": 120013
+    "order": 120013,
+    "unavailableInTraining": true
   },
   "1200031": {
     "baseCost": 0,
     "groupId": 120003,
     "groupRate": 1,
     "iconId": "10031",
-    "order": 120011
+    "order": 120011,
+    "unavailableInTraining": true
   },
   "1200041": {
     "baseCost": 0,
     "groupId": 120004,
     "groupRate": 1,
     "iconId": "10011",
-    "order": 120010
+    "order": 120010,
+    "unavailableInTraining": true
   },
   "1200051": {
     "baseCost": 0,
     "groupId": 120005,
     "groupRate": 1,
     "iconId": "10041",
-    "order": 120015
+    "order": 120015,
+    "unavailableInTraining": true
   },
   "120011": {
     "baseCost": 0,
@@ -3707,56 +3719,64 @@
     "groupId": 130001,
     "groupRate": 1,
     "iconId": "1010021",
-    "order": 130001
+    "order": 130001,
+    "unavailableInTraining": true
   },
   "1300021": {
     "baseCost": 0,
     "groupId": 130002,
     "groupRate": 1,
     "iconId": "1010021",
-    "order": 130001
+    "order": 130001,
+    "unavailableInTraining": true
   },
   "1300031": {
     "baseCost": 0,
     "groupId": 130003,
     "groupRate": 1,
     "iconId": "1010031",
-    "order": 130001
+    "order": 130001,
+    "unavailableInTraining": true
   },
   "1300041": {
     "baseCost": 0,
     "groupId": 130004,
     "groupRate": 1,
     "iconId": "1010051",
-    "order": 130001
+    "order": 130001,
+    "unavailableInTraining": true
   },
   "1300051": {
     "baseCost": 0,
     "groupId": 130005,
     "groupRate": 1,
     "iconId": "1010031",
-    "order": 130001
+    "order": 130001,
+    "unavailableInTraining": true
   },
   "1300061": {
     "baseCost": 0,
     "groupId": 130006,
     "groupRate": 1,
     "iconId": "1010041",
-    "order": 130001
+    "order": 130001,
+    "unavailableInTraining": true
   },
   "1300071": {
     "baseCost": 0,
     "groupId": 130007,
     "groupRate": 1,
     "iconId": "1010051",
-    "order": 130001
+    "order": 130001,
+    "unavailableInTraining": true
   },
   "1400011": {
     "baseCost": 0,
     "groupId": 140001,
     "groupRate": 1,
     "iconId": "20013",
-    "order": 10
+    "order": 10,
+    "unavailableInTraining": true
   },
   "200011": {
     "baseCost": 110,
@@ -7767,98 +7787,112 @@
     "groupId": 30001,
     "groupRate": 1,
     "iconId": "10021",
-    "order": 70000
+    "order": 70000,
+    "unavailableInTraining": true
   },
   "300021": {
     "baseCost": 0,
     "groupId": 30002,
     "groupRate": 1,
     "iconId": "10012",
-    "order": 70010
+    "order": 70010,
+    "unavailableInTraining": true
   },
   "300031": {
     "baseCost": 0,
     "groupId": 30003,
     "groupRate": 1,
     "iconId": "10011",
-    "order": 70020
+    "order": 70020,
+    "unavailableInTraining": true
   },
   "300041": {
     "baseCost": 0,
     "groupId": 30004,
     "groupRate": 1,
     "iconId": "10014",
-    "order": 70030
+    "order": 70030,
+    "unavailableInTraining": true
   },
   "300051": {
     "baseCost": 0,
     "groupId": 30005,
     "groupRate": 1,
     "iconId": "20015",
-    "order": 70040
+    "order": 70040,
+    "unavailableInTraining": true
   },
   "300061": {
     "baseCost": 0,
     "groupId": 30006,
     "groupRate": 1,
     "iconId": "20012",
-    "order": 70050
+    "order": 70050,
+    "unavailableInTraining": true
   },
   "300071": {
     "baseCost": 0,
     "groupId": 30007,
     "groupRate": 1,
     "iconId": "10011",
-    "order": 70060
+    "order": 70060,
+    "unavailableInTraining": true
   },
   "300081": {
     "baseCost": 0,
     "groupId": 30008,
     "groupRate": 1,
     "iconId": "10021",
-    "order": 70070
+    "order": 70070,
+    "unavailableInTraining": true
   },
   "300091": {
     "baseCost": 0,
     "groupId": 30009,
     "groupRate": 1,
     "iconId": "10031",
-    "order": 70080
+    "order": 70080,
+    "unavailableInTraining": true
   },
   "300101": {
     "baseCost": 0,
     "groupId": 30010,
     "groupRate": 1,
     "iconId": "20022",
-    "order": 70090
+    "order": 70090,
+    "unavailableInTraining": true
   },
   "300111": {
     "baseCost": 0,
     "groupId": 30011,
     "groupRate": 1,
     "iconId": "10011",
-    "order": 70100
+    "order": 70100,
+    "unavailableInTraining": true
   },
   "300121": {
     "baseCost": 0,
     "groupId": 30012,
     "groupRate": 1,
     "iconId": "10022",
-    "order": 70110
+    "order": 70110,
+    "unavailableInTraining": true
   },
   "300131": {
     "baseCost": 0,
     "groupId": 30013,
     "groupRate": 1,
     "iconId": "20013",
-    "order": 10
+    "order": 10,
+    "unavailableInTraining": true
   },
   "300141": {
     "baseCost": 0,
     "groupId": 30014,
     "groupRate": 1,
     "iconId": "20013",
-    "order": 10
+    "order": 10,
+    "unavailableInTraining": true
   },
   "407011": {
     "baseCost": 0,
